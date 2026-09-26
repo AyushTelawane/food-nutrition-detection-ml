@@ -6,25 +6,27 @@ nutrition information for each detected item.
 ## How it works
 
 1. User uploads a food photo (JPG/JPEG/PNG).
-2. The image is sent to **two** pretrained Roboflow object-detection models,
-   both with high published, verified accuracy:
-   - `ingredients-detector-tqvxr/3` (mAP@50 89.0%, precision 90.9%) — 271 classes
-     covering everyday fruits, vegetables, and foods (apple, pizza, chicken,
-     cabbage, cheese, rice, etc.)
-   - `indianfoodnet-7mpua/2` (mAP@50 92.8%, precision 91.4%) — 30 Indian dish
-     classes (biryani, dosa, samosa, chole, palak paneer, gulab jamun, etc.)
-3. Results from both models are combined. If both detect the same food, the
-   higher-confidence detection is kept.
-4. Each detected food name is looked up in `nutrition_data.json`.
-5. Calories, protein, carbohydrates, and fat are displayed per item, plus a combined
+2. The image is sent to a single pretrained Roboflow object-detection model,
+   `indianfoodnet-7mpua/2` (mAP@50 92.8%, precision 91.4%) — 30 Indian dish
+   classes: AlooGobi, AlooMasala, Bhatura, BhindiMasala, Biryani, Chai, Chole,
+   CoconutChutney, Dal, Dosa, DumAloo, FishCurry, Ghevar, GreenChutney,
+   GulabJamun, Idli, Jalebi, Kebab, Kheer, Kulfi, Lassi, MuttonCurry,
+   OnionPakoda, PalakPaneer, Poha, RajmaCurry, RasMalai, Samosa, ShahiPaneer,
+   WhiteRice.
+3. Each detected food name is looked up in `nutrition_data.json`.
+4. Calories, protein, carbohydrates, and fat are displayed per item, plus a combined
    total when more than one food is detected.
 
 All nutrition values are **estimates** based on typical serving sizes — the app does
 not measure exact portions from the photo.
 
-**Coverage note:** `ingredients-detector-tqvxr/3` has 271 total classes, but only
-~100 are documented on its public page; the rest may appear as "Nutrition data
-unavailable" until added to `nutrition_data.json` using the detected class name.
+**Scope note:** this model only recognizes the 30 Indian dishes listed above.
+Non-Indian foods (pizza, burger, fruits, etc.) will not be detected. Several
+broader "everyday food" models were tried and gave unreliable, high-confidence
+wrong results in practice despite reporting decent accuracy on their own
+training data — a known risk with small, self-reported community datasets. This
+model was kept because it's trained on a much larger, purpose-built dataset
+(nearly 13,000 images for 30 classes) and performed reliably in testing.
 
 ## Project structure
 
@@ -72,7 +74,9 @@ To support a food that currently shows "Nutrition data unavailable," add an entr
 
 ## Known limitations
 
-- The detection model is a free, publicly available model and will occasionally
-  misidentify food items, especially foods outside its training data.
+- Only the 30 Indian dishes listed above are detected. Any other food in a
+  photo will not be recognized.
+- The detection model will occasionally misidentify food items, especially in
+  cluttered photos or foods that look visually similar to its trained classes.
 - Nutrition values assume a standard serving/100 g and are not personalized or
   exact.

@@ -19,16 +19,11 @@ from inference_sdk import InferenceHTTPClient
 
 load_dotenv()  # reads the .env file and loads ROBOFLOW_API_KEY into the environment
 
-# Two high-accuracy models are used together:
-MODEL_IDS = [
-    "ingredients-detector-tqvxr/3",  # mAP@50 89.0%, precision 90.9% — 271 classes:
-                                      # everyday fruits, vegetables, pizza, chicken, cabbage, etc.
-    "indianfoodnet-7mpua/2",         # mAP@50 92.8%, precision 91.4% — 30 Indian dish classes
-                                      # (biryani, dosa, samosa, chole, palak paneer, etc.)
-]
+MODEL_ID = "indianfoodnet-7mpua/2"  # mAP@50 92.8%, precision 91.4% — 30 Indian dish classes
+                                     # (biryani, dosa, samosa, chole, palak paneer, gulab jamun, etc.)
 NUTRITION_FILE = "nutrition_data.json"
-CONFIDENCE_THRESHOLD = 0.45  # both models have high precision, so a higher threshold stays reliable
-MAX_ITEMS_SHOWN = 8  # keep the results readable even with two models running
+CONFIDENCE_THRESHOLD = 0.45
+MAX_ITEMS_SHOWN = 8  # in case of overlapping duplicate boxes
 
 st.set_page_config(page_title="Food Nutrition Detector", page_icon="🍽️", layout="centered")
 
@@ -84,11 +79,9 @@ def draw_detections(image, predictions):
 
 def clean_up_predictions(predictions, max_items):
     """
-    Both models can return overlapping/duplicate boxes, and both may detect
-    the same food (e.g. one model says "Pizza", the other also finds pizza).
-    We keep only the single highest-confidence detection per food name
-    (case-insensitive, so results from different models merge correctly),
-    then keep the top few of those by confidence.
+    Keep only the single highest-confidence detection per food name
+    (in case the model returns overlapping duplicate boxes), then keep
+    the top few of those by confidence.
     """
     best_per_class = {}
     for pred in predictions:
@@ -101,27 +94,13 @@ def clean_up_predictions(predictions, max_items):
 
 
 def run_detection(client, image):
-    """
-    Send the image to each configured model and combine their predictions.
-    Returns None only if every model fails; if at least one succeeds, we
-    proceed with whatever results we got.
-    """
-    all_predictions = []
-    successful_calls = 0
-
-    for model_id in MODEL_IDS:
-        try:
-            result = client.infer(image, model_id=model_id)
-            all_predictions.extend(result.get("predictions", []))
-            successful_calls += 1
-        except Exception as e:
-            st.warning(f"One of the detection models could not be reached ({model_id}): {e}")
-
-    if successful_calls == 0:
-        st.error("Could not reach any food detection model. Check your internet connection and API key.")
+    """Send the image to Roboflow and return the list of predictions (or None on error)."""
+    try:
+        result = client.infer(image, model_id=MODEL_ID)
+        return result.get("predictions", [])
+    except Exception as e:
+        st.error(f"Something went wrong while contacting the food detection model: {e}")
         return None
-
-    return all_predictions
 
 
 # ---------------------------------------------------------
