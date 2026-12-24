@@ -31,11 +31,11 @@ model was kept because it's trained on a much larger, purpose-built dataset
 ## Project structure
 
 ```
-project3/
+.
 ├── app.py               # Main Streamlit application
-├── nutrition_data.json  # Local nutrition database (food name -> nutrition info)
+├── nutrition_data.json  # Local nutrition database
 ├── requirements.txt     # Python dependencies
-├── .env                 # Roboflow API key (NOT committed to Git)
+├── .env                 # Local Roboflow API key (not committed)
 ├── .gitignore
 └── README.md
 ```
